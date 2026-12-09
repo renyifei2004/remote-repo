@@ -1,0 +1,16 @@
+name = "memt-edge-workspace"
+main = "worker/src/index.js"
+compatibility_date = "2026-12-09"
+workers_dev = true
+
+[vars]
+GITHUB_OWNER = "renyifei2004"
+GITHUB_REPO = "remote-repo"
+PAGES_URL = "https://renyifei2004.github.io/remote-repo/"
+ALLOWED_ORIGIN = "https://renyifei2004.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "memt-edge-workspace"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "worker/migrations"
