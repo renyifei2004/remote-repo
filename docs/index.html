@@ -1,1000 +1,113 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MemT-Edge 训练数据调研｜2.1–2.2</title>
-<style>
-:root {
-  --bg: #f5f6f8;
-  --paper: #ffffff;
-  --text: #20242b;
-  --muted: #667085;
-  --line: #e5e7eb;
-  --accent: #245b9e;
-  --accent-soft: #edf4fc;
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
-               "Noto Sans CJK SC", Arial, sans-serif;
-  font-size: 15px;
-  line-height: 1.85;
-}
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 58px;
-  padding: 10px 22px;
-  background: rgba(255,255,255,.96);
-  border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(10px);
-}
-.brand { font-weight: 650; white-space: nowrap; }
-.topbar .sub { color: var(--muted); font-size: 13px; }
-.actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-button, .download {
-  border: 1px solid #d0d5dd;
-  background: white;
-  color: #344054;
-  border-radius: 8px;
-  padding: 7px 11px;
-  font-size: 13px;
-  cursor: pointer;
-  text-decoration: none;
-}
-button:hover, .download:hover { background: #f8fafc; }
-.layout {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: 22px;
-  max-width: 1480px;
-  margin: 22px auto;
-  padding: 0 22px;
-}
-.sidebar {
-  position: sticky;
-  top: 78px;
-  align-self: start;
-  max-height: calc(100vh - 100px);
-  overflow: auto;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px 14px;
-}
-.sidebar h2 { margin: 0 0 10px; font-size: 14px; }
-.search {
-  width: 100%;
-  margin: 0 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 10px;
-  font-size: 13px;
-}
-.toc { display: flex; flex-direction: column; gap: 3px; }
-.toc-link {
-  display: block;
-  color: #475467;
-  text-decoration: none;
-  font-size: 12.5px;
-  line-height: 1.55;
-  padding: 5px 7px;
-  border-radius: 6px;
-}
-.toc-link.h2 { font-weight: 650; color: #344054; margin-top: 5px; }
-.toc-link.h3 { padding-left: 17px; }
-.toc-link:hover, .toc-link.active { color: var(--accent); background: var(--accent-soft); }
-.content {
-  min-width: 0;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 38px 54px 60px;
-  box-shadow: 0 2px 8px rgba(16,24,40,.03);
-}
-.content h1, .content h2, .content h3, .content h4 {
-  color: #1d3553;
-  text-align: left;
-  line-height: 1.4;
-  margin-top: 1.7em;
-  margin-bottom: .65em;
-}
-.content h1 { font-size: 26px; margin-top: 0; }
-.content h2 { font-size: 22px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
-.content h3 { font-size: 18px; }
-.content h4 { font-size: 16px; }
-.content p {
-  text-align: justify;
-  text-justify: inter-ideograph;
-  text-align-last: auto;
-  margin: .65em 0;
-}
-.content li {
-  text-align: justify;
-  text-justify: inter-ideograph;
-  margin: .25em 0;
-}
-.content ul, .content ol { padding-left: 1.6em; }
-.content a { color: #185abc; overflow-wrap: anywhere; }
-.content table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 1.1em 0 1.5em;
-  font-size: 13px;
-  line-height: 1.65;
-  display: block;
-  overflow-x: auto;
-}
-.content th, .content td {
-  border: 1px solid #d7dce2;
-  padding: 8px 10px;
-  vertical-align: top;
-  text-align: justify;
-  text-justify: inter-ideograph;
-  min-width: 80px;
-}
-.content th { background: #edf2f7; text-align: center; font-weight: 650; }
-.content blockquote {
-  margin: 1em 0;
-  padding: 8px 16px;
-  border-left: 3px solid #9bb7d5;
-  color: #475467;
-  background: #f8fafc;
-}
-.content code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: .9em;
-  background: #f1f3f5;
-  padding: .12em .32em;
-  border-radius: 4px;
-}
-.content pre {
-  overflow-x: auto;
-  background: #f6f8fa;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 14px;
-}
-.content pre code { background: transparent; padding: 0; }
-.content hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
-.raw-view {
-  display: none;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  background: #f8fafc;
-  padding: 24px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-}
-.footer-note { color: var(--muted); font-size: 12px; margin-top: 36px; }
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; padding: 0 12px; }
-  .sidebar { position: static; max-height: 280px; }
-  .content { padding: 26px 22px 42px; }
-  .topbar { padding: 10px 12px; flex-wrap: wrap; }
-  .topbar .sub { display: none; }
-}
-@media print {
-  body { background: white; }
-  .topbar, .sidebar { display: none !important; }
-  .layout { display: block; max-width: none; margin: 0; padding: 0; }
-  .content { border: 0; box-shadow: none; padding: 0; }
-  .content p, .content li, .content td { text-align: justify; text-justify: inter-ideograph; }
-}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f8fa">
+<title>MemT-Edge Research Workspace</title>
+<link rel="stylesheet" href="./workspace.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+<script src="./config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+<script defer src="./app.js"></script>
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">MemT-Edge 训练数据调研</div>
-  <div class="sub">2.1 现有合成方式 · 2.2 现有可用语料</div>
-  <div class="actions">
-    <button id="toggleSource" type="button">查看 Markdown 源码</button>
-    <button type="button" onclick="window.print()">打印 / 导出 PDF</button>
-    <a class="download" href="MemT-Edge_训练数据调研_2.1-2.2_最终版.md" download>下载 MD</a>
+  <a class="brand" href="./"><span class="brand-mark">M</span><span>MemT-Edge <small>Research Workspace</small></span></a>
+  <div class="top-actions">
+    <span id="connectionStatus" class="status-pill status-readonly">正在连接…</span>
+    <button id="loginBtn" class="button button-quiet">GitHub 登录</button>
+    <button id="saveBtn" class="button button-primary">保存文档</button>
+    <button id="downloadBtn" class="button button-quiet">下载 MD</button>
   </div>
 </header>
-<div class="layout">
-  <aside class="sidebar">
-    <h2>目录导航</h2>
-    <input id="tocSearch" class="search" type="search" placeholder="搜索目录标题…">
-    <nav class="toc" id="toc"><a class="toc-link h1" href="#2-训练数据">2. 训练数据</a>
-<a class="toc-link h2" href="#21-现有合成方式调研">2.1 现有合成方式调研</a>
-<a class="toc-link h3" href="#211-rule-based基于规则合成">2.1.1 Rule-based：基于规则合成</a>
-<a class="toc-link h3" href="#212-knowledge-graph-based基于知识图谱合成">2.1.2 Knowledge Graph-based：基于知识图谱合成</a>
-<a class="toc-link h3" href="#213-llm-based基于大模型合成">2.1.3 LLM-based：基于大模型合成</a>
-<a class="toc-link h3" href="#214-参数化记忆工作中的训练数据构造">2.1.4 参数化记忆工作中的训练数据构造</a>
-<a class="toc-link h3" href="#215-三类合成方式比较">2.1.5 三类合成方式比较</a>
-<a class="toc-link h3" href="#216-对本项目的数据合成建议">2.1.6 对本项目的数据合成建议</a>
-<a class="toc-link h2" href="#22-现有可用的语料调研">2.2 现有可用的语料调研</a>
-<a class="toc-link h3" href="#221-locomo长期多轮对话">2.2.1 LoCoMo：长期多轮对话</a>
-<a class="toc-link h3" href="#222-longmemeval长期用户助手交互">2.2.2 LongMemEval：长期用户—助手交互</a>
-<a class="toc-link h3" href="#223-lifedialbench连续生活记录">2.2.3 LifeDialBench：连续生活记录</a>
-<a class="toc-link h3" href="#224-perltqa中文个人长期记忆">2.2.4 PerLTQA：中文个人长期记忆</a>
-<a class="toc-link h3" href="#225-dialsim-groupchat-bench长期多方对话">2.2.5 DialSim / GroupChat-Bench：长期多方对话</a>
-<a class="toc-link h3" href="#226-egolife真实多模态生活记录">2.2.6 EgoLife：真实多模态生活记录</a>
-<a class="toc-link h3" href="#227-结构化知识资源wikidata-与-conceptnet">2.2.7 结构化知识资源：Wikidata 与 ConceptNet</a>
-<a class="toc-link h3" href="#228-参数化记忆工作使用的训练语料">2.2.8 参数化记忆工作使用的训练语料</a>
-<a class="toc-link h3" href="#229-语料适配性汇总">2.2.9 语料适配性汇总</a>
-<a class="toc-link h3" href="#2210-对本项目的数据来源选择">2.2.10 对本项目的数据来源选择</a></nav>
+
+<div class="app-shell">
+  <aside class="file-sidebar panel">
+    <div class="panel-heading">
+      <div><span class="eyebrow">PROJECT</span><h2>项目文件</h2></div>
+      <button id="refreshTreeBtn" class="icon-button" title="刷新文件列表">↻</button>
+    </div>
+    <div class="project-label"><span class="status-dot"></span> renyifei2004 / remote-repo</div>
+    <div class="file-actions">
+      <button id="newFileBtn" class="button button-small" title="新建 Markdown 文件">＋ 文件</button>
+      <button id="newFolderBtn" class="button button-small" title="新建文件夹">＋ 文件夹</button>
+    </div>
+    <input id="fileSearch" class="search-input" type="search" placeholder="搜索文件…">
+    <div id="fileTree" class="file-tree"><div class="loading-line">正在读取 GitHub 文件…</div></div>
+    <div class="sidebar-foot">
+      <span id="filePermissionNote">公开只读浏览</span>
+      <a href="https://github.com/renyifei2004/remote-repo" target="_blank" rel="noopener">打开仓库 ↗</a>
+    </div>
   </aside>
-  <main class="content">
-    <article id="renderedMarkdown">
-      <h1 id="2-训练数据">2. 训练数据</h1>
-<p>本节分别整理可控推理数据的合成方法，以及可用于构造连续事实流的现有语料。数据量按论文或官方仓库公开口径记录；不同资源的统计单位不同（样本、QA、Session、对话轮次或原始时长），不宜直接横向比较。</p>
-<h2 id="21-现有合成方式调研">2.1 现有合成方式调研</h2>
-<p>现有推理数据主要通过三种方式构造：规则合成、知识图谱路径生成，以及 LLM
-生成自然语言事实流。前两类更容易控制推理关系和答案，LLM
-更适合生成多轮、自然的对话场景。</p>
-<h3 id="211-rule-based基于规则合成">2.1.1 Rule-based：基于规则合成</h3>
-<p>先定义事实类型和关系规则，再根据规则生成事实组合及其推导结果。例如：</p>
-<ul>
-<li>A：Alice 的丈夫是 Bob。</li>
-<li>B：Bob 在纽约工作。</li>
-<li>规则：<code>spouse(x,y) ∧ works_in(y,z) → spouse_works_in(x,z)</code></li>
-<li>C：Alice 的丈夫在纽约工作。</li>
-</ul>
-<p>通过改变规则链长度，可以控制推理深度；还可以生成结论成立、结论不成立和现有证据无法判断的样本。</p>
-<h4 id="ruletaker">RuleTaker</h4>
-<ul>
-<li>论文：Clark et al., <em>Transformers as Soft Reasoners over
-Language</em>，IJCAI 2020。</li>
-<li>论文链接：<a href="https://www.ijcai.org/proceedings/2020/0537.pdf">IJCAI</a>。</li>
-<li>数据与代码：<a href="https://github.com/allenai/ruletaker">官方
-GitHub</a>；<a href="https://aristo-data-public.s3-us-west-2.amazonaws.com/ruletaker/rule-reasoning-dataset-V2020.2.5.zip">数据下载</a>。</li>
-<li>数据规模：论文设置了 5
-种推理深度（D0、D≤1、D≤2、D≤3、D≤5），每种深度配置约 100,000
-条样本；每种配置按 70% / 10% / 20% 划分训练、验证和测试集。</li>
-<li>数据内容：每条样本包含一个由事实和规则组成的理论（theory）、一个待判断的自然语言陈述，以及
-True / False 标签。规则库包含约 1–16 条事实和 1–9
-条规则；数据还覆盖不同关系类型及否定表达。</li>
-<li>生成方式：程序随机生成事实和规则，使用逻辑推理程序计算可推出的结论，再从已推出和未推出的陈述中生成问题，并用模板转成自然语言。</li>
-<li>适用点：推理规则和深度可控，适合生成确定性的 A+B→C
-基础样本。原始任务主要是判断结论是否成立，不直接提供完整自然语言证明链。</li>
-</ul>
-<h4 id="proofwriter">ProofWriter</h4>
-<ul>
-<li>论文：Tafjord et al., <em>ProofWriter: Generating Implications, Proofs,
-and Abductive Statements over Natural Language</em>，Findings of
-ACL-IJCNLP 2021。</li>
-<li>论文链接：<a href="https://aclanthology.org/2021.findings-acl.317/">ACL
-Anthology</a>。</li>
-<li>数据：<a href="https://allenai.org/data/proofwriter">AllenAI
-官方数据页</a>；<a href="https://aristo-data-public.s3-us-west-2.amazonaws.com/proofwriter/proofwriter-dataset-V2020.12.3.zip">数据下载</a>。</li>
-<li>代码：论文未提供一个独立的官方 ProofWriter 代码仓库；底层 RuleTaker
-理论生成代码见
-<a href="https://github.com/allenai/ruletaker">allenai/ruletaker</a>。</li>
-<li>数据规模：核心 D* 数据包含 D0、D1、D2、D3、D5
-五个深度子集，每个子集约 100,000 个问题；另有 CWA（封闭世界）和
-OWA（开放世界）版本。论文还构建了 ParaRules 等扩展数据。</li>
-<li>数据内容：每条样本包含事实和规则、问题、答案，以及可推出该答案的证明路径。答案包括
-True、False；OWA 设置还包含
-Unknown。证明标注保留中间结论，部分问题存在多条可行证明。</li>
-<li>生成方式：以 RuleTaker
-风格的合成理论为基础，枚举可推出的结论及其证明；ProofWriter
-模型通过迭代生成一步推理结果，形成更长的结论和证明链。论文还研究了
-Abduction：给定一个无法证明的结论，寻找需要补充的事实。</li>
-<li>适用点：相比 RuleTaker，ProofWriter
-更适合提供证据链、中间结论和证明深度标签，可用于检查 A、B
-是否确实能够推出 C。</li>
-</ul>
-<h3 id="212-knowledge-graph-based基于知识图谱合成">2.1.2 Knowledge Graph-based：基于知识图谱合成</h3>
-<p>从知识图谱中抽取实体关系路径，再把路径转换为自然语言事实和问题。知识图谱通常以三元组
-<code>(head, relation, tail)</code> 表示，例如 <code>(Alice, spouse, Bob)</code> 和
-<code>(Bob, works_in, New York)</code>。</p>
-<h4 id="metaqa">MetaQA</h4>
-<ul>
-<li><p>论文：<em>Variational Reasoning for Question Answering with Knowledge
-Graph</em>，AAAI 2018。</p>
-</li>
-<li><p>论文链接：<a href="https://ojs.aaai.org/index.php/AAAI/article/view/12057">AAAI</a>。</p>
-</li>
-<li><p>数据与代码：<a href="https://github.com/yuyuz/MetaQA">yuyuz/MetaQA</a>。</p>
-</li>
-<li><p>数据规模：Vanilla QA 共 407,513 条，分为：</p>
-<p>| 子集  |   Train |    Dev |   Test |    合计 |
-|-------|--------:|-------:|-------:|--------:|
-| 1-hop |  96,106 |  9,992 |  9,947 | 116,045 |
-| 2-hop | 118,980 | 14,872 | 14,872 | 148,724 |
-| 3-hop | 114,196 | 14,274 | 14,274 | 142,744 |</p>
-</li>
-<li><p>数据内容：电影领域知识图谱问答，涉及电影、演员、导演、编剧和类型等实体关系。每条
-QA 包含问题和一个或多个答案；另提供问题类型标注及背景知识库
-<code>kb.txt</code>，每行是一个 <code>(subject, relation, object)</code> 三元组。</p>
-</li>
-<li><p>生成方式：从 MovieQA 电影知识图谱中抽取关系路径，通过预定义模板生成
-1-hop、2-hop 和 3-hop 问题。2-hop 设计 21 种问题类型，3-hop 设计 15
-种问题类型，每种类型配有多个模板。另提供
-NTM（英译法再译回英文的改写版本）和 Audio（TTS
-生成的音频版本）；这些是同一批问题的不同表达形式，不应重复计为独立
-QA。</p>
-</li>
-<li><p>适用点：可以控制关系路径和推理深度，并保留图谱证据，适合构造多跳事实组合样本。领域集中在电影，迁移到个人记忆场景时需要替换实体和关系类型。</p>
-</li>
-</ul>
-<h4 id="clutrr">CLUTRR</h4>
-<ul>
-<li>论文：Sinha et al., <em>CLUTRR: A Diagnostic Benchmark for Inductive
-Reasoning from Text</em>，EMNLP 2019。</li>
-<li>论文链接：<a href="https://aclanthology.org/D19-1458/">ACL Anthology</a>。</li>
-<li>代码与生成器：<a href="https://github.com/facebookresearch/clutrr">facebookresearch/clutrr</a>。</li>
-<li>数据：<a href="https://huggingface.co/datasets/CLUTRR/v1">Hugging Face</a>。</li>
-<li>数据规模：论文实验设置为每个推理链长度 k 使用 5,000 条训练故事、100
-条测试故事，并以 10 组随机生成的数据重复实验。CLUTRR
-是可配置的数据生成套件，不是只有一个固定规模的静态数据集。</li>
-<li>数据内容：短篇人物关系故事，目标是推断故事中没有直接写出的亲属关系。例如，已知
-Alice 是 Bob 的姐姐、Bob 是 Carol 的父亲，问题要求推断 Alice 与 Carol
-的关系。样本还可以加入无关或干扰事实。</li>
-<li>生成方式：先根据亲属关系规则随机生成家庭关系图，再随机选择目标关系；随后使用
-Backward Chaining
-找出能够推出目标关系的支持事实，最后通过预设模板和众包改写转成自然语言故事。还可以组合短故事，生成更长的推理链。</li>
-<li>适用点：适合测试模型是否学会关系组合，而不是记住固定句式；也适合控制推理深度、加入干扰事实，并测试训练未见过的关系组合。</li>
-</ul>
-<h4 id="wikidata">Wikidata</h4>
-<ul>
-<li>类型：持续更新的开放知识图谱，不是某一篇论文提出的 QA 数据集。</li>
-<li>主页：<a href="https://www.wikidata.org/">Wikidata</a>；<a href="https://www.wikidata.org/wiki/Wikidata:Data_access">数据访问与下载</a>；<a href="https://query.wikidata.org/">SPARQL
-查询</a>。</li>
-<li>代码：没有单独的基准代码仓库；主要通过 SPARQL 服务、API 或数据 Dump
-获取。</li>
-<li>数据规模：官方数据访问页面显示，Wikidata 已有超过 1.2 亿个 Items
-和超过 130 万个 Lexemes，数量持续变化。</li>
-<li>数据内容与组织：以实体、属性、关系和限定信息组织结构化知识，例如人物、机构、地点、职业及其关系；部分陈述带有时间限定。</li>
-<li>数据来源与生成方式：由社区持续编辑和维护，不是自动合成的 A+B→C
-问答集。</li>
-<li>适用点：可抽取实体关系链，生成多跳事实和属性组合。使用前需要筛选关系，确认其是否能构成确定性推导；图谱缺少某条边不等于该事实为假。结构化数据采用
-CC0 许可。</li>
-</ul>
-<h4 id="conceptnet">ConceptNet</h4>
-<ul>
-<li>论文：Speer et al., <em>ConceptNet 5.5: An Open Multilingual Graph of
-General Knowledge</em>，AAAI 2017。</li>
-<li>论文链接：<a href="https://cdn.aaai.org/ojs/11164/11164-13-14692-1-2-20201228.pdf">AAAI
-PDF</a>。</li>
-<li>数据与代码：<a href="https://github.com/commonsense/conceptnet5/wiki/Downloads">ConceptNet
-下载说明</a>；<a href="https://github.com/commonsense/conceptnet5">官方代码</a>；<a href="https://conceptnet.io/">主页</a>。</li>
-<li>数据规模：ConceptNet 5.5 论文报告超过 800 万个节点、2,100 万条边，覆盖
-83 种具有一定数据量的语言。</li>
-<li>数据内容与组织：多语言常识知识图谱，节点表示概念，边表示
-IsA、HasA、UsedFor、CapableOf、AtLocation、HasProperty 等关系。</li>
-<li>数据来源与生成方式：整合众包常识、Wiktionary、WordNet、DBpedia
-等多种知识来源，再映射到统一关系类型；不是专门为某个 QA
-任务生成的数据。</li>
-<li>适用点：适合补充类别关系、属性和常识知识。但 RelatedTo
-等关联不等于逻辑蕴含，不能把所有图谱边直接当成确定性推理规则。</li>
-</ul>
-<h3 id="213-llm-based基于大模型合成">2.1.3 LLM-based：基于大模型合成</h3>
-<p>LLM 合成通常先设定人物背景和事件轨迹，再生成对话、抽取事实，并构造 Query
-和答案。它能提供较自然的语言表达和长期场景，但事实一致性、时间顺序和答案泄漏需要额外检查。</p>
-<h4 id="locomo-的合成流程">LoCoMo 的合成流程</h4>
-<ul>
-<li>论文：Maharana et al., <em>Evaluating Very Long-Term Conversational
-Memory of LLM Agents</em>，ACL 2024。</li>
-<li>论文、数据与代码链接及规模见 <a href="#221-locomo%E9%95%BF%E6%9C%9F%E5%A4%9A%E8%BD%AE%E5%AF%B9%E8%AF%9D">2.2.1 LoCoMo</a>。</li>
-</ul>
-<p>数据生成时，先为人物设定 Persona，再构建 Temporal Event Graph
-规划长期事件，随后由 LLM Agent 生成多 Session
-双人对话，最后由人工检查和修订。该流程可以把同一人物的相关事实分散到不同时间段，适合加工成连续事实流。</p>
-<h4 id="lifedialbench-的合成流程">LifeDialBench 的合成流程</h4>
-<ul>
-<li>论文：Zheng et al., <em>Evaluating Memory Capability in Continuous
-Lifelog Scenario</em>，Findings of ACL 2026。</li>
-<li>论文、数据与代码链接及规模见 <a href="#223-lifedialbench%E8%BF%9E%E7%BB%AD%E7%94%9F%E6%B4%BB%E8%AE%B0%E5%BD%95">2.2.3
-LifeDialBench</a>。</li>
-</ul>
-<p>它采用两种互补方式：EgoMem
-以真实第一视角视频及其结构化摘要为依据，再生成生活对话；LifeMem
-则先设定虚拟人物、社会关系和年度事件，再逐层细化为月、周、日级事件和对话。该流程同时提供真实事件锚定和可控的长期合成场景。</p>
-<h3 id="214-参数化记忆工作中的训练数据构造">2.1.4 参数化记忆工作中的训练数据构造</h3>
-<p>除通用的规则、知识图谱和 LLM 合成方法外，近年的参数化记忆工作也提供了几种可借鉴的数据构造方式：从合成事实生成监督样本、从人物画像生成长期对话，或把普通文档转换成 Query-Target 训练数据。</p>
-<h4 id="memreasoner用合成任务训练隐空间多跳推理">MemReasoner：用合成任务训练隐空间多跳推理</h4>
-<ul>
-<li>论文：Das et al., <em>Can Memory-Augmented Language Models Generalize on Reasoning-in-a-Haystack Tasks?</em>，ICML 2025。</li>
-<li>论文：<a href="https://arxiv.org/abs/2503.07903">arXiv</a>。</li>
-<li>数据与生成代码：<a href="https://github.com/facebookarchive/bAbI-tasks">bAbI</a> · <a href="https://github.com/NVIDIA/RULER">RULER</a> · <a href="https://github.com/booydar/babilong">BABILong</a>。</li>
-<li>MemReasoner 官方代码：未找到公开仓库。</li>
-</ul>
-<p>数据构造：</p>
-<ol>
-<li>使用 bAbI Task 1、Task 2 作为基础训练任务。Task 1 需要一个支持事实，Task 2 需要按顺序组合两个支持事实。</li>
-<li>使用 RULER 的 Variable Tracking（VT）构造变量链。例如 <code>VAR AAAAA = 16438</code>、<code>VAR BBBBB = AAAAA</code>，Query 要求找出值为 16438 的变量。</li>
-<li>为测试增加长文本干扰：BABILong 将 bAbI 事实插入 PG-19 书籍文本；论文还构造 BABILong-soft，在事实之间插入相似句式的干扰内容。</li>
-<li>训练时使用最终答案监督，并可选地对支持事实提供监督；论文发现，2-hop 任务中仅对 1% 训练样本提供支持事实标注，也能带来明显提升。</li>
-</ol>
-<p>数据组织：</p>
-<ul>
-<li>bAbI：事实序列 + Query + Answer；Task 1 / Task 2 分别对应 1-hop / 2-hop。</li>
-<li>VT：变量赋值行 + Query + 变量答案；论文设置 1-hop / 2-hop，链长度为 2、4、6、8、10。</li>
-<li>Wikipedia：另使用约 200 万个 64-token 样本计算自编码损失。论文没有单独报告本次训练实际使用的 bAbI 和 VT 总样本条数。</li>
-</ul>
-<p>对本项目的价值：可参考它把“事实链长度”和“支持事实标注比例”作为独立变量，测试模型是否真正学会多步事实整合。需要注意，MemReasoner 是模型方法论文，主要复用已有合成任务，并非发布了一个新的大规模通用训练语料。</p>
-<h4 id="cache2lora合成竞争事实和长多跳文档">Cache2LoRA：合成竞争事实和长多跳文档</h4>
-<ul>
-<li>论文：Fang et al., <em>Cache2LoRA: Understanding and Improving Context Internalization</em>，2026 年 arXiv 预印本（论文页面标注 under review）。</li>
-<li>论文：<a href="https://arxiv.org/abs/2610.24107">arXiv</a>。</li>
-<li>代码与独立数据下载：截至本次整理，未找到作者公开的官方仓库；数据构造细节见论文 Appendix A。</li>
-<li>使用的公开语料：<a href="https://huggingface.co/datasets/rajpurkar/squad">SQuAD</a> · <a href="https://huggingface.co/datasets/ucinlp/drop">DROP</a> · <a href="https://allenai.org/data/ropes">ROPES</a> · <a href="https://huggingface.co/datasets/sggetao/PwC">PwC</a>。</li>
-</ul>
-<p>数据构造：</p>
-<ul>
-<li>先使用 SQuAD、DROP、ROPES、PwC 的训练数据，按文档组织问题。</li>
-<li>再构造四类合成文档：竞争事实（同一问题存在相互竞争的事实）、共享主体（同一人物或实体对应多个属性）、虚构人物传记、长多跳关系文档。</li>
-<li>长多跳合成文档包含 16–26 个虚构人物，并设置 4–8 个一跳或两跳问题。</li>
-<li>教师模型为同一问题生成不同回答风格，训练模型既保留事实，也能按 Query 指令组织答案。</li>
-</ul>
-<p>对本项目的价值：竞争事实和共享主体适合构造易混淆的 A、B；长多跳文档适合构造跨人物、跨事实的组合推理；多种回答风格可用于减少模型只记住固定答案格式的问题。</p>
-<h4 id="memorilla从-persona-生成长期对话和多事实问题">Memorilla：从 Persona 生成长期对话和多事实问题</h4>
-<ul>
-<li>论文：Fallahpour et al., <em>Memorilla: Latent Semantic Memory for LLMs</em>，arXiv 2026。</li>
-<li>论文：<a href="https://arxiv.org/abs/2610.21375">arXiv</a>。</li>
-<li>代码：<a href="https://github.com/snap-stanford/memorilla">snap-stanford/memorilla</a>。</li>
-<li>数据：<a href="https://huggingface.co/datasets/memorilla/Memorilla-Data">Memorilla-Data</a> · <a href="https://huggingface.co/datasets/memorilla/PersonalizationV4">PersonalizationV4</a>。</li>
-</ul>
-<p>PersonalizationV4 的生成流程：</p>
-<ol>
-<li>从 Synthetic-Persona-Chat 的简短人物设定出发，扩展成约 2,400 词的人物画像，包含工作、家庭、兴趣、习惯和性格等。</li>
-<li>为每个人物生成 200 个对话场景，并生成 200 段两轮对话。人物特征通过对话行为体现，不直接把完整 Persona 提供给模型。</li>
-<li>根据人物画像生成问题。每个问题要求至少组合两条人物事实，并附参考答案、干扰选项和生成理由。</li>
-<li>按人物划分训练、验证和测试集，测试人物与训练人物不重叠。</li>
-</ol>
-<p>对本项目的价值：这套流程适合构造偏好归纳和个人属性整合任务。例如，历史分别体现用户的饮食习惯和运动习惯，Query 要求模型据此推断更合适的饮食选择。它提供的是合成个人记忆数据，不是严格的真实生活记录。</p>
-<h4 id="understanding-lora-as-knowledge-memory比较-qa摘要和改写监督">Understanding LoRA as Knowledge Memory：比较 QA、摘要和改写监督</h4>
-<ul>
-<li>论文：Back et al., <em>Understanding LoRA as Knowledge Memory: An Empirical Analysis</em>，ICML 2026。</li>
-<li>论文：<a href="https://proceedings.mlr.press/v306/back26a.html">PMLR</a> · <a href="https://arxiv.org/abs/2603.01097">arXiv</a>。</li>
-<li>代码与数据：<a href="https://github.com/ahn-ml/Understanding-LoRA-as-Knowledge-Memory">GitHub</a>。</li>
-</ul>
-<p>论文比较三种由原始文档生成的训练形式：</p>
-<ul>
-<li>QA：根据文档生成问题和答案；</li>
-<li>Summary：将文档压缩为摘要；</li>
-<li>Rewrite：用另一种表达方式重写文档。</li>
-</ul>
-<p>这些数据由 GPT-4.1 生成，并与直接使用原始文本的设置比较。论文发现，合成 QA 对知识内化更有效；QA、Summary 和 Rewrite 混合使用也能提供互补监督。</p>
-<p>论文还构造了两个可控数据：</p>
-<ul>
-<li>PhoneBook：程序生成虚构姓名—电话号码配对，避免模型利用预训练知识；按 token 数切分不同规模的数据。</li>
-<li>PaperQA：从 15 篇近期学术论文中生成 450 个问答，分别测试事实回忆、上下文理解和逻辑结构推理。</li>
-</ul>
-<p>对本项目的价值：可以比较事实流原文、Query-Target、摘要和改写等不同监督形式，判断哪种形式更适合将事实写入参数化记忆。</p>
-<h4 id="doc-to-lora从文档自动生成-query-response-监督">Doc-to-LoRA：从文档自动生成 Query-Response 监督</h4>
-<ul>
-<li>论文：Charakorn et al., <em>Doc-to-LoRA: Learning to Instantly Internalize Contexts</em>，ICML 2026。</li>
-<li>论文：<a href="https://proceedings.mlr.press/v306/charakorn26a.html">PMLR</a> · <a href="https://arxiv.org/abs/2602.15902">arXiv</a>。</li>
-<li>代码与模型：<a href="https://github.com/SakanaAI/doc-to-lora">SakanaAI/doc-to-lora</a>。</li>
-<li>训练语料：<a href="https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu">FineWeb-Edu</a> · <a href="https://huggingface.co/datasets/rajpurkar/squad">SQuAD</a> · <a href="https://huggingface.co/datasets/ucinlp/drop">DROP</a> · <a href="https://allenai.org/data/ropes">ROPES</a> · <a href="https://huggingface.co/datasets/sggetao/PwC">PwC</a>。</li>
-</ul>
-<p>数据生成流程：</p>
-<ol>
-<li>把每篇文档作为一个 Context。</li>
-<li>对 FineWeb-Edu 文档，使用 Gemma-3-12B-IT 为每个 Context 生成 10 个与内容相关的 Query；第二轮生成时把第一轮的问题作为示例，减少重复并增加问题难度。</li>
-<li>对每个 Context-Query，使用 Gemma-2-2B-IT 生成回答，并保存生成 token 的 Top-16 logits，作为超网络训练目标。</li>
-<li>训练 Hypernetwork 将 Context 转换成 LoRA，使后续 Query 不必重新输入原始文档。</li>
-</ol>
-<p>论文还单独构造 Needle-in-a-Haystack 训练样本：约 640K 条短样本，每条 32–256 tokens，用于测试文档内化能力。该设置与主实验的 3.2M 文档 Context 语料是不同的数据配置。</p>
-<p>对本项目的价值：可以参考其从原始语料批量生成 Query-Target 的流程；但它生成的是文档问答监督，不保证 Query 一定需要组合两个独立事实。若用于 Latent Reflection，还需增加证据链标注和 A、B 联合必要性检查。</p>
-<h3 id="215-三类合成方式比较">2.1.5 三类合成方式比较</h3>
-<table>
-<thead>
-<tr>
-<th>维度</th>
-<th>Rule-based</th>
-<th>Knowledge Graph-based</th>
-<th>LLM-based</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>推理关系控制</td>
-<td>强，规则明确</td>
-<td>强，路径明确</td>
-<td>需要额外约束</td>
-</tr>
-<tr>
-<td>推理深度控制</td>
-<td>强</td>
-<td>强</td>
-<td>依赖生成和筛选</td>
-</tr>
-<tr>
-<td>答案验证</td>
-<td>可用规则自动验证</td>
-<td>可用图谱路径验证，但需检查关系语义</td>
-<td>需要规则检查、模型检查和人工抽样</td>
-</tr>
-<tr>
-<td>自然语言多样性</td>
-<td>较低</td>
-<td>中等</td>
-<td>较高</td>
-</tr>
-<tr>
-<td>时间流构造</td>
-<td>需要额外安排</td>
-<td>需要额外安排</td>
-<td>可按事件轨迹生成</td>
-</tr>
-<tr>
-<td>主要用途</td>
-<td>生成确定性推理目标</td>
-<td>生成多实体、多跳关系</td>
-<td>生成自然语言事实流和生活场景</td>
-</tr>
-</tbody>
-</table>
-<p>参数化记忆工作中的训练数据构造方式不完全属于上述三类：它们通常把公开语料转换为 Query-Target、摘要或改写监督，或通过程序生成可控事实。相关做法见 2.1.4。</p>
-<h3 id="216-对本项目的数据合成建议">2.1.6 对本项目的数据合成建议</h3>
-<p>可以让三类方法承担不同环节：</p>
-<ol>
-<li>用规则或知识图谱生成结构明确的事实和目标 C，并保存证据路径。</li>
-<li>用 LLM 将结构化事实转成多轮对话或生活事件。</li>
-<li>按时间顺序分配事实，把 Query 放在全部必要证据到达之后。</li>
-<li>加入无关事实、相似实体、事实冲突和后续更新。</li>
-<li>检查 C 是否能由证据推出、是否提前出现在历史中，以及 Query
-时是否已经具备完整证据。</li>
-</ol>
-<p>用于后续机制评测的数据还应保存 Evidence Fact ID、Proof / Rule
-Path、First Answerable Time 和 Counterfactual
-Pair。这些元数据主要用于验证和分析，不要求全部作为模型输入。</p>
-<hr/>
-<h2 id="22-现有可用的语料调研">2.2 现有可用的语料调研</h2>
-<p>本节关注可用于构造事实流的现有资源。筛选时主要看四点：是否有时间顺序、是否保留原始事实文本、是否能追溯答案证据，以及能否在同一事实流上构造多个
-Query。</p>
-<h3 id="221-locomo长期多轮对话">2.2.1 LoCoMo：长期多轮对话</h3>
-<ul>
-<li>论文：Maharana et al., <em>Evaluating Very Long-Term Conversational
-Memory of LLM Agents</em>，ACL 2024。</li>
-<li>论文：<a href="https://aclanthology.org/2024.acl-long.747/">ACL Anthology</a>。</li>
-<li>数据与代码：<a href="https://github.com/snap-research/LoCoMo">GitHub</a>，数据文件为
-<code>data/locomo10.json</code>。</li>
-</ul>
-<p>数据规模： - 10 段长期双人对话。 - 1,986 个 QA。 - 平均每段对话约 27.2
-个 Session、588 轮对话、16.6K tokens；最长约 32 个 Session。</p>
-<p>数据内容与组织： - <code>conversation</code>：按时间排序的 Session、Session
-时间戳、说话人和每轮对话文本；部分轮次还包含图片链接及图片描述。 -
-<code>observation</code>：每个 Session 的观察信息。 - <code>session_summary</code>：Session
-级摘要。 - QA 标注：问题、答案和证据轮次等信息。 -
-问题覆盖单事实、多跳、时间、开放域和对抗性问答。</p>
-<p>数据生成方式： 1. 为两名参与者设定 Persona。 2. 用 Temporal Event Graph
-规划跨时间的生活事件。 3. 使用 LLM Agent 生成多 Session 对话。 4.
-人工检查人物、事件和时间的一致性。</p>
-<p>对本项目的价值： LoCoMo 可以提供自然语言事实流，适合抽取跨 Session
-分散出现的 A、B，再构造新的 C。原始 QA 的 Evidence
-标注不一定包含推出答案所需的全部事实；改造成 A+B→C
-时，需要重新核对完整证据集合，并按 Session 构建 Prefix。</p>
-<h3 id="222-longmemeval长期用户助手交互">2.2.2 LongMemEval：长期用户—助手交互</h3>
-<ul>
-<li>论文：Wu et al., <em>LongMemEval: Benchmarking Chat Assistants on
-Long-Term Interactive Memory</em>，ICLR 2025。</li>
-<li>论文：<a href="https://arxiv.org/abs/2410.10813">arXiv</a>；<a href="https://proceedings.iclr.cc/paper_files/paper/2025/hash/d813d324dbf0598bbdc9c8e79740ed01-Abstract-Conference.html">ICLR
-2025</a>。</li>
-<li>数据：<a href="https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned">Hugging
-Face</a>。</li>
-<li>代码：<a href="https://github.com/xiaowu0162/LongMemEval">GitHub</a>。</li>
-</ul>
-<p>数据规模： - 500 个经过人工整理的问题。 - LongMemEval-S：每个问题约 115K
-tokens，约 40 个历史 Session。 - LongMemEval-M：每个问题约 500 个
-Session、约 1.5M tokens。 - Oracle 版本：只保留答案证据所在的
-Session，用于单独测试读取和回答能力。</p>
-<p>数据内容与组织： - 每条样本包含问题、答案、问题日期、按时间排序的历史
-Session、Session 时间戳、答案证据 Session ID。 -
-证据所在的具体对话轮次有 <code>has_answer</code> 标记。 - 问题覆盖信息提取、跨
-Session 推理、知识更新、时间推理和拒答；具体任务划分为七类。</p>
-<p>数据生成方式： 1. 人工专家先设计问题和答案，并拆解出一个或多个证据事实。
-2. LLM 将证据事实嵌入任务型用户—助手对话，再由人工检查和修订。 3. 将证据
-Session 与 ShareGPT、UltraChat 等来源的无关 Session
-混合，生成可扩展的长历史。 4. 为 Session 添加时间戳，形成 S、M
-等不同长度配置。</p>
-<p>对本项目的价值： LongMemEval 的 <code>answer_session_ids</code> 和 <code>has_answer</code>
-可帮助定位答案证据。若要改造成严格 Prefix
-Evaluation，应找到最后一条必要证据首次出现的位置，再在该位置提出
-Query；不能只根据某一个答案证据 Session
-就认定证据已经完整。知识更新问题还需要按 Query
-时间确定应使用哪个版本的事实。</p>
-<h3 id="223-lifedialbench连续生活记录">2.2.3 LifeDialBench：连续生活记录</h3>
-<ul>
-<li>论文：Zheng et al., <em>Evaluating Memory Capability in Continuous
-Lifelog Scenario</em>，Findings of ACL 2026。</li>
-<li>论文：<a href="https://aclanthology.org/2026.findings-acl.351/">ACL
-Anthology</a>；<a href="https://arxiv.org/abs/2604.11182">arXiv</a>。</li>
-<li>数据与代码：<a href="https://github.com/RayNeo-AI-2025/LifeDialBench">GitHub</a>，数据文件为
-<code>data/EgoMem.json</code> 和 <code>data/LifeMem.json</code>。</li>
-</ul>
-<p>数据规模：</p>
-<table>
-<thead>
-<tr>
-<th>子集</th>
-<th>来源</th>
-<th style="text-align:right">时间跨度</th>
-<th style="text-align:right">Session 数</th>
-<th style="text-align:right">QA 数</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>EgoMem</td>
-<td>真实第一视角视频锚定</td>
-<td style="text-align:right">7 天</td>
-<td style="text-align:right">约 1.7K</td>
-<td style="text-align:right">1,774</td>
-</tr>
-<tr>
-<td>LifeMem</td>
-<td>虚拟社区模拟</td>
-<td style="text-align:right">1 年</td>
-<td style="text-align:right">约 3.8K</td>
-<td style="text-align:right">1,717</td>
-</tr>
-<tr>
-<td>合计</td>
-<td>—</td>
-<td style="text-align:right">—</td>
-<td style="text-align:right">约 5.5K</td>
-<td style="text-align:right">3,491</td>
-</tr>
-</tbody>
-</table>
-<p>数据内容与组织： - 每个样本包含
-<code>history_name</code>、<code>chat_time</code>、<code>chat_history</code> 和 <code>qa</code>。 - <code>chat_history</code>
-是按时间排列的对话 Chunk，每个 Chunk 包含说话人和文本。 - QA
-包含问题、选项、正确选项、标准答案、<code>question_time</code>、<code>question_type</code> 和
-<code>evidence_date</code>。 - 四类问题：单事件、事件细节、多事件整合和时间信息。</p>
-<p>数据生成方式： - EgoMem：以 EgoLife 第一视角视频为基础，先进行 30 秒、10
-分钟、小时和日级的分层摘要，再以结构化摘要作为事件锚点生成生活对话。 -
-LifeMem：先设定虚拟人物、社交关系和年度事件轨迹，再逐步细化到月、周、日级事件和对话，并在各层加入人工一致性检查。 -
-QA：使用 LLM
-生成问题，经过时间线索泄漏过滤、可回答性检查和人工抽样。论文报告保留
-1,774 个 EgoMem 问题和 1,717 个 LifeMem 问题。</p>
-<p>对本项目的价值： LifeDialBench 提供严格的 Online Evaluation
-Protocol：逐段输入事实流，在当前时间点冻结 Memory State，再回答当前
-Query，不能访问未来事实。它适合直接借鉴时间顺序和 Query
-触发流程。不过，原始 QA 主要评估事件检索、事件整合和时间推理；若要评估
-A+B→C，还需要额外检查 C 是否在历史中被直接表达，以及 A、B
-是否都是必要证据。</p>
-<h3 id="224-perltqa中文个人长期记忆">2.2.4 PerLTQA：中文个人长期记忆</h3>
-<ul>
-<li>论文：Du et al., <em>PerLTQA: A Personal Long-Term Memory Dataset for
-Memory Classification, Retrieval, and Fusion in Question
-Answering</em>，SIGHAN 2024。</li>
-<li>论文：<a href="https://aclanthology.org/2024.sighan-1.18/">ACL Anthology</a>。</li>
-<li>数据与代码：<a href="https://github.com/Elvin-Yiming-Du/PerLTQA">GitHub</a>，数据位于仓库
-<code>Dataset/</code>。</li>
-<li>许可：CC BY-NC 4.0，非商业研究使用。</li>
-</ul>
-<p>数据规模： - 141 个人物画像。 - 1,339 条社会关系描述，覆盖 50 类关系。 -
-4,501 个事件。 - 3,409 段事件相关历史对话，共 25,256 条 utterances。 -
-8,593 个 QA。 - 23,697 个 Memory Anchors。论文说明 Memory Anchor
-的人工标注集中在 30 个人物上。</p>
-<p>数据内容与组织： - Semantic Memory：世界知识、人物画像、社会关系。 -
-Episodic Memory：个人事件和历史对话。 - 每个 QA 还标注参考记忆和 Memory
-Anchor，用于追踪答案对应的记忆来源。</p>
-<p>数据生成方式： 1. 从 ChatGPT 和 Wikipedia
-收集职业、教育、兴趣和事件主题等种子信息。 2. 使用 GPT-3.5-turbo
-生成虚拟人物画像、社会关系、事件和历史对话。 3. 使用 ChatGPT
-根据记忆内容生成问题和答案。 4.
-通过自动评分、随机抽样和人工修订检查数据质量，并标注答案对应的 Memory
-Anchor。</p>
-<p>对本项目的价值：
-可补充中文人物画像、社会关系和事件事实，尤其适合多类型个人记忆融合。原始数据并非严格的时间流，需要进一步检查时间戳和事实顺序，再改造成
-Online 样本。</p>
-<h3 id="225-dialsim-groupchat-bench长期多方对话">2.2.5 DialSim / GroupChat-Bench：长期多方对话</h3>
-<ul>
-<li>原始工作：Kim et al., <em>DialSim: A Real-Time Simulator for Evaluating
-Long-Term Multi-Party Dialogue Understanding of Conversational
-Agents</em>，早期版本发表于 ICLR 2026 MemAgents Workshop。</li>
-<li>更新版本：<em>GroupChat-Bench: Benchmarking LLM Agents on Long-Term
-Understanding of Realistic Group Chats</em>，arXiv 2024.06144
-后续扩展版，GitHub 标注为 EACL 2027。</li>
-<li>论文：<a href="https://arxiv.org/abs/2406.13144">arXiv</a>。</li>
-<li>当前代码与数据：<a href="https://github.com/jwyang21/groupchat_bench">GroupChat-Bench
-GitHub</a>；<a href="https://github.com/jiho283/DialSim">旧版 DialSim
-GitHub</a>。</li>
-</ul>
-<p>数据规模（更新版）：</p>
-<table>
-<thead>
-<tr>
-<th>对话来源</th>
-<th style="text-align:right">Session 数</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Friends</td>
-<td style="text-align:right">788</td>
-</tr>
-<tr>
-<td>The Big Bang Theory</td>
-<td style="text-align:right">805</td>
-</tr>
-<tr>
-<td>The Office</td>
-<td style="text-align:right">2,347</td>
-</tr>
-<tr>
-<td>合计</td>
-<td style="text-align:right">3,940</td>
-</tr>
-</tbody>
-</table>
-<p>每个 Session 设置一个 Query；每个场景提供 3 组独立问题抽样。对话历史约
-350K tokens。数据还提供不同角色名设置和不可回答问题。</p>
-<p>数据内容与组织： - 影视剧脚本被转换为按时间排序的多方对话 Session。 -
-每个 Session 有日期、说话人和 utterance。 - 问题包括基于时间知识图谱的
-1-hop / 2-hop 关系问题，以及剧情事件问题。 -
-每道选择题有五个选项，其中一个是 “I don’t know”。</p>
-<p>数据生成方式： 1. 从 Friends、The Big Bang Theory 和 The Office
-脚本提取带说话人的台词，去掉动作等非语言描述。 2. 将场景按顺序整理成
-Session，并分配日期。 3.
-从粉丝问答中筛选可由台词回答的问题；再从对话抽取三元组，构建 Temporal
-Knowledge Graph，生成 1-hop 和 2-hop 问题。 4.
-加入角色风格改写、角色名替换和不可回答问题，减少模型依赖影视剧预训练知识。
-5. 在评测时按时间顺序展开 Session，只允许使用 Query 时刻已经出现的历史。</p>
-<p>对本项目的价值： 它提供了多方对话、时间关系、1-hop / 2-hop
-以及证据尚未出现时拒答的设置。适合补充多人物关系推理和 Query
-时刻可回答性测试。需要注意，影视剧脚本是编写好的剧情对话，与真实个人生活记录仍有差异。</p>
-<h3 id="226-egolife真实多模态生活记录">2.2.6 EgoLife：真实多模态生活记录</h3>
-<ul>
-<li>论文：Yang et al., <em>EgoLife: Towards Egocentric Life Assistant</em>，CVPR
-2025。</li>
-<li>论文：<a href="https://openaccess.thecvf.com/content/CVPR2025/papers/Yang_EgoLife_Towards_Egocentric_Life_Assistant_CVPR_2025_paper.pdf">CVPR
-PDF</a>；<a href="https://arxiv.org/abs/2503.03803">arXiv</a>。</li>
-<li>项目与代码：<a href="https://github.com/EvolvingLMMs-Lab/EgoLife">GitHub</a>。</li>
-<li>原始数据：<a href="https://huggingface.co/datasets/lmms-lab/EgoLife">Hugging
-Face</a>。</li>
-</ul>
-<p>数据规模： - 6 名参与者，连续记录 7 天。 - 约 300
-小时原始多模态生活数据，论文另报告约 266 小时保留视频。 - EgoLifeQA 共
-3,000 个 QA，每位参与者 500 个。</p>
-<p>数据内容与组织： - 第一视角视频、音频、第三视角同步视频、IMU
-等传感器信息。 - 时间戳、语音转写、视觉—音频描述和多粒度事件标注。 -
-EgoLifeQA 分为
-EntityLog、EventRecall、HabitInsight、RelationMap、TaskMaster 五类。</p>
-<p>数据生成方式： 1. 使用 Meta Aria 眼镜和外部摄像设备采集生活记录。 2.
-对视频、音频和 IMU 数据进行同步、隐私处理、密集描述和转写。 3. 使用
-GPT-4o 根据视觉—音频描述生成候选问题。 4. 每位参与者约生成 100K
-个候选问题，再经人工筛选和修订，最终保留 500 个 QA。</p>
-<p>对本项目的价值： EgoLife
-可以提供真实生活中的人物、地点、事件和行为信息，适合提高事实流的真实性。但它不是现成的文本事实流，需要先进行多模态理解、事实抽取、人物识别和时间对齐；使用前还需确认数据访问和许可条件。LifeDialBench
-的 EgoMem 正是以 EgoLife 为真实视频基础进一步构造的对话子集。</p>
-<h3 id="227-结构化知识资源wikidata-与-conceptnet">2.2.7 结构化知识资源：Wikidata 与 ConceptNet</h3>
-<p>这两项资源也在 2.1.2 中介绍过，这里从可用语料角度补充：</p>
-<table>
-<thead>
-<tr>
-<th>资源</th>
-<th>数据内容与规模</th>
-<th>获取方式</th>
-<th>适合用途</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Wikidata</td>
-<td>实体、属性、关系和时间限定信息；官方页面显示超过 1.2 亿 Items、130 万 Lexemes，持续更新</td>
-<td><a href="https://www.wikidata.org/wiki/Wikidata:Data_access">Data Access</a> · <a href="https://query.wikidata.org/">SPARQL</a></td>
-<td>生成实体关系链、人物关系和多跳事实</td>
-</tr>
-<tr>
-<td>ConceptNet 5.5</td>
-<td>多语言常识概念图谱；论文报告超过 800 万节点、2,100 万边，覆盖 83 种语言</td>
-<td><a href="https://github.com/commonsense/conceptnet5/wiki/Downloads">Downloads</a> · <a href="https://github.com/commonsense/conceptnet5">Code</a></td>
-<td>生成类别、属性和常识关联</td>
-</tr>
-</tbody>
-</table>
-<p>两者都不是个人生活记录，也不自带自然的 Online
-时间流。需要自行筛选关系类型、构造事实到达顺序，并区分确定性关系与一般语义关联。</p>
-<h3 id="228-参数化记忆工作使用的训练语料">2.2.8 参数化记忆工作使用的训练语料</h3>
-<p>这几篇论文既有模型方法，也公开了训练语料或数据生成配置。它们不全是可直接下载的独立数据集；部分数据是论文实验时程序生成的，或由公开语料转换而来。</p>
-<h4 id="memreasoner">MemReasoner</h4>
-<ul>
-<li>论文：<a href="https://arxiv.org/abs/2503.07903">Can Memory-Augmented Language Models Generalize on Reasoning-in-a-Haystack Tasks?</a>，ICML 2025。</li>
-<li>训练数据：<ul>
-<li>bAbI Task 1、Task 2：合成的人物、物体和位置事实；每个样本由事实序列、Query 和 Answer 组成。Task 1 为单跳，Task 2 需要组合两个支持事实。</li>
-<li>RULER Variable Tracking：变量赋值与变量引用链，论文设置 1-hop / 2-hop，链长度为 2、4、6、8、10。</li>
-<li>Wikipedia：约 200 万个 64-token 样本，用于自编码训练损失。</li>
-</ul>
-</li>
-<li>测试扩展：BABILong 将 bAbI 事实放入 PG-19 书籍文本中；论文另生成 BABILong-soft，在事实之间插入相似句式的干扰信息。它们主要用于测试，不应全部计作训练语料。</li>
-<li>数据与代码：<a href="https://github.com/facebookarchive/bAbI-tasks">bAbI</a> · <a href="https://github.com/NVIDIA/RULER">RULER</a> · <a href="https://github.com/booydar/babilong">BABILong</a>。</li>
-<li>数量说明：论文报告 Wikipedia 自编码样本约 2M；没有单独给出本次训练实际使用的 bAbI 和 VT 总样本条数。</li>
-</ul>
-<h4 id="cache2lora">Cache2LoRA</h4>
-<ul>
-<li>论文：<a href="https://arxiv.org/abs/2610.24107">Cache2LoRA: Understanding and Improving Context Internalization</a>，2026 年 arXiv 预印本。</li>
-<li>训练数据由公开 QA 语料和合成文档组成：</li>
-</ul>
-<table>
-<thead>
-<tr>
-<th>来源</th>
-<th style="text-align:right">文档数（过滤前）</th>
-<th style="text-align:right">Query 数（过滤前）</th>
-<th style="text-align:right">文档数（过滤后）</th>
-<th style="text-align:right">Query 数（过滤后）</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>SQuAD</td>
-<td style="text-align:right">5,000</td>
-<td style="text-align:right">23,522</td>
-<td style="text-align:right">5,000</td>
-<td style="text-align:right">22,902</td>
-</tr>
-<tr>
-<td>DROP</td>
-<td style="text-align:right">3,000</td>
-<td style="text-align:right">21,456</td>
-<td style="text-align:right">2,988</td>
-<td style="text-align:right">17,707</td>
-</tr>
-<tr>
-<td>ROPES</td>
-<td style="text-align:right">932</td>
-<td style="text-align:right">6,119</td>
-<td style="text-align:right">932</td>
-<td style="text-align:right">5,877</td>
-</tr>
-<tr>
-<td>PwC</td>
-<td style="text-align:right">3,000</td>
-<td style="text-align:right">23,485</td>
-<td style="text-align:right">3,000</td>
-<td style="text-align:right">22,804</td>
-</tr>
-<tr>
-<td>SQuAD 衍生组合</td>
-<td style="text-align:right">6,566</td>
-<td style="text-align:right">46,648</td>
-<td style="text-align:right">6,566</td>
-<td style="text-align:right">45,284</td>
-</tr>
-<tr>
-<td>DROP 长文档组合</td>
-<td style="text-align:right">827</td>
-<td style="text-align:right">6,522</td>
-<td style="text-align:right">827</td>
-<td style="text-align:right">4,968</td>
-</tr>
-<tr>
-<td>合成竞争事实、共享主体、人物传记、长多跳文档</td>
-<td style="text-align:right">7,469</td>
-<td style="text-align:right">44,085</td>
-<td style="text-align:right">7,469</td>
-<td style="text-align:right">41,810</td>
-</tr>
-<tr>
-<td>合计</td>
-<td style="text-align:right">26,794</td>
-<td style="text-align:right">171,837</td>
-<td style="text-align:right">26,782</td>
-<td style="text-align:right">161,352</td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li>数据组织：文档与一个或多个 Query 配对；长自然文档由 4–6 个来源片段拼接，并加入干扰段落；长合成文档包含 16–26 个虚构人物和 4–8 个一跳或两跳问题。每个 Query 还配有教师模型生成的回答，保留多种回答格式。</li>
-<li>公开数据：<a href="https://huggingface.co/datasets/rajpurkar/squad">SQuAD</a> · <a href="https://huggingface.co/datasets/ucinlp/drop">DROP</a> · <a href="https://allenai.org/data/ropes">ROPES</a> · <a href="https://huggingface.co/datasets/sggetao/PwC">PwC</a>。</li>
-<li>代码与独立数据包：截至本次整理，未找到作者公开的官方仓库；完整数据构造和过滤配置见论文 Appendix A。HotpotQA、2WikiMultiHopQA 和 MuSiQue 被排除在训练语料之外，用作评测，减少训练—测试重叠。</li>
-</ul>
-<h4 id="memorilla">Memorilla</h4>
-<ul>
-<li>论文：<a href="https://arxiv.org/abs/2610.21375">Memorilla: Latent Semantic Memory for LLMs</a>。</li>
-<li>代码：<a href="https://github.com/snap-stanford/memorilla">snap-stanford/memorilla</a>。</li>
-<li>数据：<a href="https://huggingface.co/datasets/memorilla/Memorilla-Data">Memorilla-Data</a> · <a href="https://huggingface.co/datasets/memorilla/PersonalizationV4">PersonalizationV4</a>。</li>
-</ul>
-<p>Memorilla 的公开数据按用途分为三组：</p>
-<table>
-<thead>
-<tr>
-<th>数据用途</th>
-<th>来源</th>
-<th style="text-align:right">规模</th>
-<th>数据组织</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>预训练语料</td>
-<td>English Wikipedia</td>
-<td style="text-align:right">1,979,809 条训练 passage，10,017 条验证 passage</td>
-<td>文章切成约 128-token 的短 passage，要求模型重述 passage</td>
-</tr>
-<tr>
-<td>Instruction mixture</td>
-<td>SQuAD v2、DROP、CoQA、QuAIL、PwC、CNN/DailyMail、SAMSum、DialogSum、MS MARCO</td>
-<td style="text-align:right">合计约 1.34M 条训练样本</td>
-<td>问答、段落理解、摘要、对话总结和检索问答</td>
-</tr>
-<tr>
-<td>个性化与记忆评测</td>
-<td>PersonalizationV4、PersonaMem-v2、FactKG、TriviaQA、NarrativeQA、PubMedQA、LaMP-4、LaMP-7</td>
-<td style="text-align:right">各数据集按原始 train / validation / test 划分整理</td>
-<td>问题与对应文档集合配对，供记忆模块训练或评估</td>
-</tr>
-</tbody>
-</table>
-<p>其中，PersonalizationV4 的规模为 149 个虚拟用户、每人 200 段两轮对话、21,050 个问题（训练 15,058、验证 1,755、测试 4,237）。测试用户与训练用户不重叠；问题要求结合至少两条人物事实，推断用户在新场景中的偏好或行为。</p>
-<h4 id="understanding-lora-as-knowledge-memory">Understanding LoRA as Knowledge Memory</h4>
-<ul>
-<li>论文：<a href="https://proceedings.mlr.press/v306/back26a.html">Understanding LoRA as Knowledge Memory: An Empirical Analysis</a>，ICML 2026。</li>
-<li>代码与数据：<a href="https://github.com/ahn-ml/Understanding-LoRA-as-Knowledge-Memory">GitHub</a>。</li>
-</ul>
-<p>论文使用的数据分为三类：</p>
-<table>
-<thead>
-<tr>
-<th>数据</th>
-<th>来源与规模</th>
-<th>组织方式 / 用途</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>PhoneBook</td>
-<td>程序生成的虚构姓名—电话号码配对；按 1K–20K tokens 切分不同数据规模，另有 64K-token 多 LoRA 实验</td>
-<td>每条记录转成“某人的电话号码是多少？”—“电话号码”的 QA，用于测量参数记忆容量</td>
-</tr>
-<tr>
-<td>CounterFact</td>
-<td>反事实知识编辑数据；论文设置 10K-token 输入长度（不是 10K 条样本）</td>
-<td>事实与模型原有知识相冲突，用于测试新知识写入和旧知识覆盖</td>
-</tr>
-<tr>
-<td>PaperQA</td>
-<td>15 篇近期论文（NeurIPS 2024、ICLR 2025、ICML 2025 各 5 篇），共 450 个 QA</td>
-<td>每篇论文生成 30 个问题：事实回忆、上下文理解、逻辑结构推理各 10 个；GPT-4.1 按 0–10 分评分</td>
-</tr>
-</tbody>
-</table>
-<p>论文还在同一文档上比较 Raw Text、QA、Summary 和 Rewrite 四种训练格式。QA、Summary、Rewrite 由 GPT-4.1 生成；结果显示，任务对齐的 QA 对 LoRA 知识内化更有效，多种格式混合也有互补效果。NarrativeQA 和 QuALITY 则用于长文档理解实验。</p>
-<h4 id="doc-to-lora">Doc-to-LoRA</h4>
-<ul>
-<li>论文：<a href="https://proceedings.mlr.press/v306/charakorn26a.html">Doc-to-LoRA: Learning to Instantly Internalize Contexts</a>，ICML 2026。</li>
-<li>代码与模型：<a href="https://github.com/SakanaAI/doc-to-lora">SakanaAI/doc-to-lora</a>。</li>
-</ul>
-<p>主实验的元训练语料：</p>
-<table>
-<thead>
-<tr>
-<th>来源</th>
-<th style="text-align:right">数据规模</th>
-<th>组织方式</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>FineWeb-Edu 子集</td>
-<td style="text-align:right">约 900M tokens</td>
-<td>每条网页文本作为一个 Context</td>
-</tr>
-<tr>
-<td>SQuAD、DROP、ROPES、PwC</td>
-<td style="text-align:right">与 FineWeb-Edu 合并后约 3.2M 个唯一 Context</td>
-<td>passage 与原始问题配对，长于 10,000 字符的 passage 被过滤</td>
-</tr>
-</tbody>
-</table>
-<p>训练目标生成：</p>
-<ul>
-<li>对 FineWeb-Edu 的每个 Context，使用 Gemma-3-12B-IT 生成 10 个 context-grounded Query。</li>
-<li>对每个 Context-Query，使用 Gemma-2-2B-IT 生成回答，并保存 Top-16 token logits，作为超网络的蒸馏目标。</li>
-<li>论文 Figure 5 另报告约 101,087,000 条 Context-Query-Response triplets；该数是三元组数量，不是独立文档数。</li>
-<li>NIAH 另有约 640K 条 32–256-token 的短样本，用于单独的 Needle-in-a-Haystack 实验，不应与主语料的 3.2M Context 混为一谈。</li>
-</ul>
-<p>数据链接：<a href="https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu">FineWeb-Edu</a> · <a href="https://huggingface.co/datasets/rajpurkar/squad">SQuAD</a> · <a href="https://huggingface.co/datasets/ucinlp/drop">DROP</a> · <a href="https://allenai.org/data/ropes">ROPES</a> · <a href="https://huggingface.co/datasets/sggetao/PwC">PwC</a>。</p>
-<h3 id="229-语料适配性汇总">2.2.9 语料适配性汇总</h3>
-<table>
-<thead>
+
+  <main class="document-workspace">
+    <div class="document-header">
+      <div class="document-title-wrap">
+        <div class="breadcrumb">PROJECT / DOCS / <span id="currentPathLabel">加载中</span></div>
+        <h1 id="documentTitle">正在加载文档…</h1>
+        <div id="documentMeta" class="document-meta">GitHub Pages · Markdown Workspace</div>
+      </div>
+      <div class="document-tools">
+        <button id="commentSelectionBtn" class="button button-quiet">批注选中文字</button>
+        <button id="commentDocumentBtn" class="button button-quiet">文档评论</button>
+        <button id="togglePreviewBtn" class="button button-quiet">隐藏预览</button>
+      </div>
+    </div>
+    <div class="editor-toolbar">
+      <div class="editor-tabs"><span class="tab-active">Markdown 编辑</span><span class="tab-divider">/</span><span>实时预览</span></div>
+      <span id="saveState" class="save-state">已加载 GitHub 版本</span>
+    </div>
+    <div id="editorGrid" class="editor-grid">
+      <section class="editor-pane">
+        <div class="pane-label">SOURCE <span>Markdown</span></div>
+        <textarea id="markdownEditor" spellcheck="false" aria-label="Markdown 编辑器"></textarea>
+      </section>
+      <section id="previewPane" class="preview-pane">
+        <div class="pane-label">PREVIEW <span>Rendered document</span></div>
+        <article id="markdownPreview" class="markdown-preview"><p class="muted">正在渲染…</p></article>
+      </section>
+    </div>
+    <div class="workspace-footer">
+      <span>编辑内容会先保存在本机草稿；配置安全后端并登录后，才会提交到 GitHub。</span>
+      <span id="wordCount">0 字符</span>
+    </div>
+  </main>
+
+  <aside class="comments-sidebar panel">
+    <div class="panel-heading">
+      <div><span class="eyebrow">REVIEW</span><h2>批注与评论</h2></div>
+      <span id="commentCount" class="count-badge">0</span>
+    </div>
+    <p class="comment-intro">老师无需 GitHub 账号。可以针对选中文字、章节或整篇文档留言。</p>
+    <div id="commentMode" class="comment-mode">评论服务尚未配置：当前评论仅保存在本机草稿中。</div>
+    <div id="commentsList" class="comments-list"><div class="empty-state">暂时没有评论</div></div>
+    <form id="commentForm" class="comment-form">
+      <div class="comment-target-row">
+        <span class="eyebrow">COMMENT TARGET</span>
+        <span id="commentTargetLabel" class="target-label">整篇文档</span>
+        <button id="clearTargetBtn" type="button" class="text-button">重置</button>
+      </div>
+      <input id="commentAuthor" class="form-input" maxlength="40" placeholder="你的称呼（必填）" required>
+      <textarea id="commentBody" class="form-textarea" maxlength="2500" rows="4" placeholder="写下评论或修改建议…" required></textarea>
+      <div id="turnstileBox" class="turnstile-box"></div>
+      <button id="submitCommentBtn" class="button button-primary button-full" type="submit">提交评论</button>
+      <p class="form-hint">免登录评论启用后会经过防垃圾验证。请勿在评论中填写密码或隐私信息。</p>
+    </form>
+  </aside>
+</div>
+
+<dialog id="fileDialog" class="modal">
+  <form method="dialog" id="fileDialogForm">
+    <div class="modal-head"><h3 id="fileDialogTitle">新建文件</h3><button class="icon-button" value="cancel" aria-label="关闭">×</button></div>
+    <label id="fileDialogLabel" for="fileDialogInput">文件路径</label>
+    <input id="fileDialogInput" class="form-input" required>
+    <p id="fileDialogHint" class="form-hint"></p>
+    <div class="modal-actions"><button class="button button-quiet" value="cancel">取消</button><button id="fileDialogConfirm" class="button button-primary" value="confirm">确定</button></div>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status"></div>
+</body>
+</html>
