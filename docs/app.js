@@ -64,7 +64,7 @@
     const filtered = state.tree.filter(path => path.toLowerCase().includes(query));
     const tree = buildTree(filtered);
     function renderNode(node, depth=0) {
-      return Object.keys(node).filter(k => k !== "__path").sort((a,b) => {
+      return Object.keys(node).filter(k => k !== "__path" && k !== "__dir").sort((a,b) => {
         const af = !!node[a].__path, bf = !!node[b].__path;
         return af === bf ? a.localeCompare(b) : af ? 1 : -1;
       }).map(name => {
