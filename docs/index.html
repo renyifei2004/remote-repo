@@ -34,6 +34,8 @@
     <div class="file-actions">
       <button id="newFileBtn" class="button button-small" title="新建 Markdown 文件">＋ 文件</button>
       <button id="newFolderBtn" class="button button-small" title="新建文件夹">＋ 文件夹</button>
+      <button id="uploadBtn" class="button button-small" title="上传 Markdown 文件">↑ 上传</button>
+      <input id="uploadInput" type="file" accept=".md,.markdown,.txt" hidden>
     </div>
     <input id="fileSearch" class="search-input" type="search" placeholder="搜索文件…">
     <div id="fileTree" class="file-tree"><div class="loading-line">正在读取 GitHub 文件…</div></div>
@@ -51,6 +53,8 @@
         <div id="documentMeta" class="document-meta">GitHub Pages · Markdown Workspace</div>
       </div>
       <div class="document-tools">
+        <button id="renameFileBtn" class="button button-quiet">重命名</button>
+        <button id="deleteFileBtn" class="button button-quiet">删除</button>
         <button id="commentSelectionBtn" class="button button-quiet">批注选中文字</button>
         <button id="commentDocumentBtn" class="button button-quiet">文档评论</button>
         <button id="togglePreviewBtn" class="button button-quiet">隐藏预览</button>
