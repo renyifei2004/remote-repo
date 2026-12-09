@@ -68,7 +68,7 @@ async function github(path, token, init={}) {
   return fetch("https://api.github.com"+path, {...init, headers:{...headers,...(init.headers||{})}});
 }
 async function getSession(request, env) {
-  const id = cookieValue(request, COOKIE);
+  const auth = request.headers.get("Authorization") || "";\n  const id = auth.startsWith("Bearer ") ? auth.slice(7) : cookieValue(request, COOKIE);
   if (!id) return null;
   const row = await env.DB.prepare("SELECT session_id, access_token, login, expires_at FROM sessions WHERE session_id = ?")
     .bind(id).first();
@@ -186,10 +186,10 @@ async function handle(request, env) {
     auth.searchParams.set("scope","public_repo");
     auth.searchParams.set("state",state);
     auth.searchParams.set("allow_signup","false");
-    return new Response(null,{status:302,headers:{
-      "Location":auth.toString(),
-      "Set-Cookie":setCookie("memt_oauth_state",state,600)+", "+setCookie("memt_return",returnTo,600)
-    }});
+    const headers = new Headers({"Location":auth.toString()});
+    headers.append("Set-Cookie",setCookie("memt_oauth_state",state,600));
+    headers.append("Set-Cookie",setCookie("memt_return",returnTo,600));
+    return new Response(null,{status:302,headers});
   }
 
   if (url.pathname === "/auth/callback") {
@@ -208,20 +208,35 @@ async function handle(request, env) {
     const user = await userResponse.json();
     if (!user.login || user.login.toLowerCase() !== OWNER.toLowerCase()) return new Response("该账号没有项目管理权限。",{status:403});
     const id = randomId();
+    const exchangeCode = randomId();
     const expires = Math.floor(Date.now()/1000)+60*60*24*30;
     await env.DB.prepare("INSERT INTO sessions (session_id,access_token,login,expires_at) VALUES (?,?,?,?)")
       .bind(id,tokenData.access_token,user.login,expires).run();
-    const returnTo = safeReturn(cookieValue(request,"memt_return"),env);
-    return new Response(null,{status:302,headers:{
-      "Location":returnTo,
-      "Set-Cookie":setCookie(COOKIE,id,60*60*24*30)+", "+clearCookie("memt_oauth_state")+", "+clearCookie("memt_return")
-    }});
+    await env.DB.prepare("INSERT INTO oauth_codes (code,session_id,expires_at) VALUES (?,?,?)")
+      .bind(exchangeCode,id,Math.floor(Date.now()/1000)+300).run();
+    const returnTo = new URL(safeReturn(cookieValue(request,"memt_return"),env));
+    returnTo.searchParams.set("oauth_code",exchangeCode);
+    const headers = new Headers({"Location":returnTo.toString()});
+    headers.append("Set-Cookie",clearCookie("memt_oauth_state"));
+    headers.append("Set-Cookie",clearCookie("memt_return"));
+    return new Response(null,{status:302,headers});
   }
 
-  if (url.pathname === "/auth/logout") {
+  if (url.pathname === "/auth/exchange" && request.method === "POST") {
+    const body = await request.json().catch(()=>null);
+    const code = String(body?.code || "");
+    const row = await env.DB.prepare("SELECT session_id, expires_at FROM oauth_codes WHERE code = ?").bind(code).first();
+    if (!row || row.expires_at < Math.floor(Date.now()/1000)) return json({error:"登录授权码无效或已过期"},401,request,env);
+    await env.DB.prepare("DELETE FROM oauth_codes WHERE code = ?").bind(code).run();
+    const session = await env.DB.prepare("SELECT login FROM sessions WHERE session_id = ?").bind(row.session_id).first();
+    if (!session) return json({error:"登录会话不存在"},401,request,env);
+    return json({sessionId:row.session_id,login:session.login},200,request,env);
+  }
+
+  if (url.pathname === "/auth/logout" && request.method === "POST") {
     const session = await getSession(request,env);
     if (session) await env.DB.prepare("DELETE FROM sessions WHERE session_id = ?").bind(session.session_id).run();
-    return new Response(null,{status:302,headers:{"Location":safeReturn(url.searchParams.get("returnTo"),env),"Set-Cookie":clearCookie(COOKIE)}});
+    return json({success:true},200,request,env);
   }
 
   if (url.pathname === "/api/config") return json({turnstileSiteKey:env.TURNSTILE_SITE_KEY||"",commentsEnabled:!!(env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET_KEY)},200,request,env);
