@@ -68,7 +68,8 @@ async function github(path, token, init={}) {
   return fetch("https://api.github.com"+path, {...init, headers:{...headers,...(init.headers||{})}});
 }
 async function getSession(request, env) {
-  const auth = request.headers.get("Authorization") || "";\n  const id = auth.startsWith("Bearer ") ? auth.slice(7) : cookieValue(request, COOKIE);
+  const auth = request.headers.get("Authorization") || "";
+  const id = auth.startsWith("Bearer ") ? auth.slice(7) : cookieValue(request, COOKIE);
   if (!id) return null;
   const row = await env.DB.prepare("SELECT session_id, access_token, login, expires_at FROM sessions WHERE session_id = ?")
     .bind(id).first();
