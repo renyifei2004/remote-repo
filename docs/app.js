@@ -39,7 +39,7 @@
         const data = await response.json();
         files = (data.tree || []).filter(x => x.type === "blob" && x.path.startsWith("docs/") && !x.path.endsWith(".nojekyll")).map(x => x.path);
       }
-      state.tree = files.filter(x => !x.endsWith(".html") && !x.endsWith(".css") && !x.endsWith(".js") && !x.endsWith(".gitkeep"));
+      state.tree = files.filter(x => !x.endsWith(".html") && !x.endsWith(".css") && !x.endsWith(".js"));
       renderTree();
     } catch (error) {
       $("fileTree").innerHTML = '<div class="tree-empty">' + escapeHtml(error.message) + '</div>';
@@ -69,7 +69,7 @@
         return af === bf ? a.localeCompare(b) : af ? 1 : -1;
       }).map(name => {
         const child = node[name], path = child.__path;
-        if (path) return '<button class="tree-file ' + (path === state.path ? 'active' : '') + '" data-path="' + escapeHtml(path) + '"><span class="tree-icon">▤</span><span>' + escapeHtml(name) + '</span></button>';
+        if (path) return path.endsWith(".gitkeep") ? "" : '<button class="tree-file ' + (path === state.path ? 'active' : '') + '" data-path="' + escapeHtml(path) + '"><span class="tree-icon">▤</span><span>' + escapeHtml(name) + '</span></button>';
         return '<details class="tree-folder" open data-dir="' + escapeHtml(child.__dir || "") + '"><summary><span class="tree-icon">▸</span>' + escapeHtml(name) + '</summary><div class="tree-children">' + renderNode(child, depth+1) + '</div></details>';
       }).join("");
     }
