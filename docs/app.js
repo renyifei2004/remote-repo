@@ -17,7 +17,8 @@
   }
   async function api(path, options={}) {
     if (!API_BASE) throw new Error("后端尚未配置");
-    const response = await fetch(API_BASE + path, {credentials:"include", ...options, headers:{"Content-Type":"application/json", ...(options.headers||{})}});
+    const session = sessionStorage.getItem("workspace_session") || "";
+    const response = await fetch(API_BASE + path, {...options, headers:{"Content-Type":"application/json", ...(session ? {"Authorization":"Bearer "+session} : {}), ...(options.headers||{})}});
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || ("请求失败：" + response.status));
     return data;
@@ -38,7 +39,7 @@
         const data = await response.json();
         files = (data.tree || []).filter(x => x.type === "blob" && x.path.startsWith("docs/") && !x.path.endsWith(".nojekyll")).map(x => x.path);
       }
-      state.tree = files.filter(x => !x.endsWith(".html") && !x.endsWith(".css") && !x.endsWith(".js"));
+      state.tree = files.filter(x => !x.endsWith(".html") && !x.endsWith(".css") && !x.endsWith(".js") && !x.endsWith(".gitkeep"));
       renderTree();
     } catch (error) {
       $("fileTree").innerHTML = '<div class="tree-empty">' + escapeHtml(error.message) + '</div>';
@@ -51,6 +52,7 @@
       let node = root;
       parts.forEach((part, i) => {
         node[part] = node[part] || {};
+        if (i < parts.length - 1) node[part].__dir = "docs/" + parts.slice(0,i+1).join("/");
         if (i === parts.length - 1) node[part].__path = path;
         node = node[part];
       });
@@ -68,7 +70,7 @@
       }).map(name => {
         const child = node[name], path = child.__path;
         if (path) return '<button class="tree-file ' + (path === state.path ? 'active' : '') + '" data-path="' + escapeHtml(path) + '"><span class="tree-icon">▤</span><span>' + escapeHtml(name) + '</span></button>';
-        return '<details class="tree-folder" open><summary><span class="tree-icon">▸</span>' + escapeHtml(name) + '</summary><div class="tree-children">' + renderNode(child, depth+1) + '</div></details>';
+        return '<details class="tree-folder" open data-dir="' + escapeHtml(child.__dir || "") + '"><summary><span class="tree-icon">▸</span>' + escapeHtml(name) + '</summary><div class="tree-children">' + renderNode(child, depth+1) + '</div></details>';
       }).join("");
     }
     $("fileTree").innerHTML = renderNode(tree) || '<div class="tree-empty">没有匹配的文件</div>';
@@ -117,6 +119,25 @@
     });
   }
   async function loadSession() {
+    if (API_BASE) {
+      const params = new URLSearchParams(location.search);
+      const oauthCode = params.get("oauth_code");
+      if (oauthCode) {
+        try {
+          const response = await fetch(API_BASE + "/auth/exchange", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({code:oauthCode})
+          });
+          const exchanged = await response.json();
+          if (!response.ok) throw new Error(exchanged.error || "GitHub 登录交换失败");
+          sessionStorage.setItem("workspace_session",exchanged.sessionId);
+          params.delete("oauth_code");
+          const query = params.toString();
+          history.replaceState({}, "", location.pathname + (query ? "?"+query : "") + location.hash);
+        } catch (e) { toast(e.message); }
+      }
+    }
     if (!API_BASE) {
       $("connectionStatus").textContent = "本地草稿模式";
       $("connectionStatus").className = "status-pill status-readonly";
@@ -209,7 +230,9 @@
     const payload = {path:state.path, anchorType:state.target.type, anchorText:state.target.text, heading:state.target.heading, body:body.trim(), authorName, parentId, turnstileToken:await turnstileToken()};
     if (API_BASE) {
       const data = await api("/api/comments", {method:"POST",body:JSON.stringify(payload)});
-      state.comments.push(data.comment); renderComments(); toast("评论已提交，所有访问者都可以看到");
+      state.comments.push(data.comment); renderComments();
+      if (window.turnstile && state.turnstileWidget) turnstile.reset(state.turnstileWidget);
+      state.turnstileToken=""; toast("评论已提交，所有访问者都可以看到");
     } else {
       const item = {id:"local-" + Date.now(), doc_path:state.path, anchor_type:payload.anchorType, anchor_text:payload.anchorText, heading:payload.heading, body:payload.body, author_name:authorName, parent_id:parentId, status:"open", created_at:new Date().toISOString()};
       state.comments.push(item); localStorage.setItem(localCommentKey(), JSON.stringify(state.comments)); renderComments(); toast("已保存到本机草稿，尚未共享");
@@ -268,6 +291,14 @@
       try { await api("/api/github/create",{method:"POST",body:JSON.stringify({path,content:"# 新文档\n\n"})}); await loadTree(); await openFile(path); toast("文件已创建"); } catch(e){toast(e.message);}
     });
   }
+  async function uploadMarkdown(file) {
+    if (!requireOwner()) return;
+    const content = await file.text();
+    showFileDialog("上传文件","保存路径（相对于 docs/）","仅支持文本 / Markdown 文件",file.name,async value=>{
+      const path="docs/"+value.replace(/^\/+|\.\./g,"");
+      try { await api("/api/github/create",{method:"POST",body:JSON.stringify({path,content})}); await loadTree(); await openFile(path); toast("文件已上传"); } catch(e){toast(e.message);}
+    });
+  }
   async function createFolder() {
     if (!requireOwner()) return;
     showFileDialog("新建文件夹","文件夹路径","相对于 docs/，例如 papers/latent-memory","papers/latent-memory",async value=>{
@@ -275,19 +306,30 @@
       try { await api("/api/github/mkdir",{method:"POST",body:JSON.stringify({path})}); await loadTree(); toast("文件夹已创建"); } catch(e){toast(e.message);}
     });
   }
-  async function renameCurrent() {
+  async function renamePath(old) {
     if (!requireOwner()) return;
-    const old=state.path;
-    showFileDialog("移动 / 重命名文件","新路径（相对于 docs/）","例如 notes/updated-name.md",old.replace(/^docs\//,""),async value=>{
+    showFileDialog("移动 / 重命名","新路径（相对于 docs/）","文件和文件夹均可移动；例如 notes/new-name.md",old.replace(/^docs\//,""),async value=>{
       const target="docs/"+value.replace(/^\/+|\.\./g,"");
-      try { await api("/api/github/move",{method:"POST",body:JSON.stringify({from:old,to:target})}); state.path=target; await loadTree(); await openFile(target); toast("文件已移动"); } catch(e){toast(e.message);}
+      try {
+        await api("/api/github/move",{method:"POST",body:JSON.stringify({from:old,to:target})});
+        if (state.path===old || state.path.startsWith(old+"/")) state.path=target+state.path.slice(old.length);
+        await loadTree();
+        if (state.path.startsWith("docs/") && !state.path.endsWith(".gitkeep")) await openFile(state.path);
+        toast("已移动 / 重命名");
+      } catch(e){toast(e.message);}
     });
   }
-  async function deleteCurrent() {
+  async function renameCurrent() { return renamePath(state.path); }
+  async function deletePath(path) {
     if (!requireOwner()) return;
-    if (!confirm("确定删除 " + state.path + " 吗？此操作会提交到 GitHub。")) return;
-    try { await api("/api/github/delete",{method:"POST",body:JSON.stringify({path:state.path})}); state.path=DEFAULT_FILE; await loadTree(); await openFile(DEFAULT_FILE); toast("文件已删除"); } catch(e){toast(e.message);}
+    if (!confirm("确定删除 " + path + " 吗？如果是文件夹，会删除其中的文件。")) return;
+    try {
+      await api("/api/github/delete",{method:"POST",body:JSON.stringify({path})});
+      if (state.path===path || state.path.startsWith(path+"/")) { state.path=DEFAULT_FILE; await openFile(DEFAULT_FILE); }
+      await loadTree(); toast("已删除");
+    } catch(e){toast(e.message);}
   }
+  async function deleteCurrent() { return deletePath(state.path); }
   function attachFileContextActions() {
     $("documentTitle").title="右键或点击标题管理当前文件";
     $("documentTitle").addEventListener("contextmenu", event => {
@@ -308,10 +350,21 @@
     $("fileSearch").addEventListener("input", renderTree);
     $("newFileBtn").addEventListener("click", createFile);
     $("newFolderBtn").addEventListener("click", createFolder);
+    $("renameFileBtn").addEventListener("click", renameCurrent);
+    $("deleteFileBtn").addEventListener("click", deleteCurrent);
+    $("uploadBtn").addEventListener("click", () => $("uploadInput").click());
+    $("uploadInput").addEventListener("change", async event => {
+      const file=event.target.files?.[0];
+      if(file) await uploadMarkdown(file);
+      event.target.value="";
+    });
     $("loginBtn").addEventListener("click", () => {
       if (!API_BASE) return;
-      if (state.isOwner) { location.href=API_BASE+"/auth/logout?returnTo="+encodeURIComponent(location.href); }
-      else location.href=API_BASE+"/auth/github?returnTo="+encodeURIComponent(location.href);
+      if (state.isOwner) {
+        api("/auth/logout",{method:"POST"}).finally(()=>{
+          sessionStorage.removeItem("workspace_session"); state.isOwner=false; state.user=null; loadSession();
+        });
+      } else location.href=API_BASE+"/auth/github?returnTo="+encodeURIComponent(location.href);
     });
     $("commentSelectionBtn").addEventListener("click", () => {
       const selected=$("markdownEditor").value.slice($("markdownEditor").selectionStart,$("markdownEditor").selectionEnd).trim() || (window.getSelection()?.toString().trim() || "");
@@ -331,10 +384,14 @@
       $("togglePreviewBtn").textContent=state.previewVisible?"隐藏预览":"显示预览";
     });
     $("fileTree").addEventListener("contextmenu", event => {
-      const btn=event.target.closest("[data-path]"); if (!btn || !state.isOwner) return;
-      event.preventDefault(); const path=btn.dataset.path; const action=prompt("对 "+path+" 操作：rename 或 delete");
-      if (action==="rename") { state.path=path; renameCurrent(); }
-      if (action==="delete") { state.path=path; deleteCurrent(); }
+      const file=event.target.closest("[data-path]");
+      const folder=event.target.closest("[data-dir]");
+      const path=file?.dataset.path || folder?.dataset.dir;
+      if (!path || !state.isOwner) return;
+      event.preventDefault();
+      const action=prompt("对 "+path+" 操作：输入 rename 或 delete");
+      if (action==="rename") renamePath(path);
+      if (action==="delete") deletePath(path);
     });
   }
   async function init() {
