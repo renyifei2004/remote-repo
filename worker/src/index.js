@@ -245,6 +245,16 @@ async function handle(request, env) {
     const session = await getSession(request,env);
     return json({authenticated:!!session,login:session?.login||null,isOwner:!!session&&session.login.toLowerCase()===OWNER.toLowerCase()},200,request,env);
   }
+  if (url.pathname === "/api/comments/resolve" && request.method === "POST") {
+    const session = await requireOwner(request,env);
+    if (!session) return json({error:"只有项目所有者可以标记评论状态"},401,request,env);
+    const body = await request.json().catch(()=>null);
+    const id = String(body?.id || "");
+    if (!id) return json({error:"缺少评论 ID"},400,request,env);
+    const result = await env.DB.prepare("UPDATE comments SET status = 'resolved' WHERE id = ?").bind(id).run();
+    if (!result.meta || result.meta.changes === 0) return json({error:"评论不存在"},404,request,env);
+    return json({success:true},200,request,env);
+  }
   if (url.pathname === "/api/comments") return handleComments(request,env,url);
 
   if (url.pathname.startsWith("/api/github/")) {
